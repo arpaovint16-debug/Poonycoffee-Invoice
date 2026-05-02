@@ -7,51 +7,43 @@
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
         
-        :root {
-            --primary-color: #333;
-            --border-color: #ddd;
-        }
-
+        :root { --primary-color: #333; --border-color: #ddd; }
         body { font-family: 'Sarabun', sans-serif; background-color: #e9ecef; margin: 0; padding: 20px; color: #333; }
         .document-container { max-width: 800px; margin: 0 auto; background: #fff; padding: 40px 50px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
         
-        /* Typography & Layout */
         h2 { text-align: center; margin: 0 0 20px 0; font-size: 24px; }
         .company-header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid var(--primary-color); padding-bottom: 20px; }
         .flex-between { display: flex; justify-content: space-between; }
         .flex-col { display: flex; flex-direction: column; gap: 5px; }
         
-        /* Inputs */
         input, select { font-family: 'Sarabun', sans-serif; font-size: 15px; border: 1px dashed #bbb; padding: 4px; background: transparent; width: 100%; box-sizing: border-box; }
         input:focus, select:focus { outline: none; border-bottom: 1px solid #000; background-color: #f8f9fa; }
         
-        /* Table */
         table { width: 100%; border-collapse: collapse; margin-top: 20px; margin-bottom: 20px; }
         th, td { border: 1px solid var(--border-color); padding: 10px; text-align: left; }
         th { background-color: #f8f9fa; font-weight: 600; text-align: center; }
         .text-right { text-align: right; }
         .text-center { text-align: center; }
         
-        /* Controls & Buttons */
-        .controls { max-width: 800px; margin: 0 auto 20px auto; background: #fff; padding: 15px; display: flex; gap: 10px; justify-content: center; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-        button { font-family: 'Sarabun', sans-serif; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 15px; transition: 0.2s; }
+        .controls { max-width: 800px; margin: 0 auto 10px auto; background: #fff; padding: 15px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .controls-secondary { max-width: 800px; margin: 0 auto 20px auto; background: #e3f2fd; padding: 10px 15px; display: flex; gap: 10px; justify-content: center; align-items: center; border-radius: 8px; font-size: 14px;}
+        button { font-family: 'Sarabun', sans-serif; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; transition: 0.2s; }
         .btn-primary { background-color: #0d6efd; color: white; }
         .btn-primary:hover { background-color: #0b5ed7; }
         .btn-success { background-color: #198754; color: white; font-weight: bold; }
         .btn-success:hover { background-color: #157347; }
+        .btn-warning { background-color: #ffc107; color: #000; }
         .btn-danger { background-color: #dc3545; color: white; padding: 4px 8px; font-size: 12px; }
         
         .totals-box { width: 300px; float: right; }
         .totals-box table { border: none; margin: 0; }
         .totals-box td { border: none; padding: 5px 10px; }
 
-        /* Print Settings */
         @media print {
             body { background-color: #fff; padding: 0; }
             .document-container { box-shadow: none; padding: 0; }
-            .controls, .btn-danger, .btn-primary { display: none !important; }
+            .controls, .controls-secondary, .btn-danger, .btn-primary, .btn-warning { display: none !important; }
             input, select { border: none; -webkit-appearance: none; -moz-appearance: none; appearance: none; padding: 0; }
-            /* Hide empty rows on print if they don't have descriptions */
             input[value=""] { display: none; }
         }
     </style>
@@ -66,14 +58,24 @@
             <option value="ใบเสร็จรับเงิน / ใบกำกับภาษี">ใบเสร็จรับเงิน / ใบกำกับภาษี</option>
         </select>
         <button class="btn-primary" onclick="addRow()">+ เพิ่มรายการสินค้า</button>
+        <button class="btn-warning" onclick="generateNextDocNo()">รันเลขเอกสารใหม่</button>
         <button class="btn-success" onclick="window.print()">🖨️ พิมพ์ / Save PDF</button>
+    </div>
+
+    <div class="controls-secondary">
+        <strong>ข้อมูลลูกค้า:</strong>
+        <select id="savedCustomers" onchange="loadCustomerInfo()" style="width: 250px; border: 1px solid #ccc; padding: 5px;">
+            <option value="">-- เลือกลูกค้าที่เคยบันทึกไว้ --</option>
+        </select>
+        <button class="btn-primary" onclick="saveCustomer()">💾 บันทึกลูกค้ารายนี้</button>
+        <button class="btn-danger" style="padding: 6px 12px; font-size: 14px;" onclick="deleteCustomer()">🗑️ ลบ</button>
     </div>
 
     <div class="document-container">
         
         <div class="company-header">
             <h2 id="docTitle">ใบส่งของชั่วคราว</h2>
-            <div><strong>บริษัท เทพบุตร รวยไม่ จำกัด</strong></div>
+            <div><strong>บริษัท เทพบุตร รวยไม่ จำกัด (สำนักงานใหญ่)</strong></div>
             <div>39 ซอยพระรามเก้า 41 (ถนนเสรี2) แขวงพัฒนาการ เขตสวนหลวง กรุงเทพมหานคร 10250</div>
             <div>เลขประจำตัวผู้เสียภาษี: 0105567174232 | โทร. 0824165463</div>
         </div>
@@ -81,19 +83,19 @@
         <div class="flex-between">
             <div class="flex-col" style="width: 55%;">
                 <strong>ลูกค้า / ผู้ซื้อ:</strong>
-                <input type="text" placeholder="ชื่อบริษัทลูกค้า" value="บริษัท วาย เวิร์ค จํากัด (สาขา 00001)" style="font-weight: bold;">
-                <input type="text" placeholder="ที่อยู่บรรทัดที่ 1" value="เลขที่ 323/2 JAV01LS125 ชั้น 1 ซอยสุขุมวิท 55 (ทองหล่อ)">
-                <input type="text" placeholder="ที่อยู่บรรทัดที่ 2" value="แขวงคลองตันเหนือ เขตวัฒนา กรุงเทพมหานคร 10310">
-                <input type="text" placeholder="เลขประจำตัวผู้เสียภาษี" value="เลขประจำตัวผู้เสียภาษี 0105567178327">
+                <input type="text" id="custName" placeholder="ชื่อบริษัทลูกค้า" style="font-weight: bold;">
+                <input type="text" id="custAddr1" placeholder="ที่อยู่บรรทัดที่ 1">
+                <input type="text" id="custAddr2" placeholder="ที่อยู่บรรทัดที่ 2 (ถ้ามี)">
+                <input type="text" id="custTaxId" placeholder="เลขประจำตัวผู้เสียภาษี">
             </div>
             <div class="flex-col" style="width: 35%;">
                 <div class="flex-between">
                     <span>เลขที่เอกสาร:</span>
-                    <input type="text" placeholder="INV-0001" style="width: 60%; text-align: right;">
+                    <input type="text" id="docNoInput" placeholder="INV-0001" style="width: 60%; text-align: right; font-weight: bold;">
                 </div>
                 <div class="flex-between">
                     <span>วันที่:</span>
-                    <input type="date" style="width: 60%; text-align: right;">
+                    <input type="date" id="docDate" style="width: 60%; text-align: right;">
                 </div>
                 <div class="flex-between">
                     <span>เงื่อนไขชำระเงิน:</span>
@@ -116,10 +118,10 @@
             <tbody id="itemBody">
                 <tr>
                     <td class="text-center row-num">1</td>
-                    <td><input type="text" value="Coffee Bean Brazil 1 KG" placeholder="ชื่อสินค้า"></td>
-                    <td><input type="number" class="qty" value="6" oninput="calculate()" class="text-center"></td>
-                    <td><input type="number" class="price" value="800" oninput="calculate()" class="text-right"></td>
-                    <td class="text-right row-total">4,800.00</td>
+                    <td><input type="text" placeholder="ชื่อสินค้า"></td>
+                    <td><input type="number" class="qty" value="1" oninput="calculate()" class="text-center"></td>
+                    <td><input type="number" class="price" value="0" oninput="calculate()" class="text-right"></td>
+                    <td class="text-right row-total">0.00</td>
                     <td style="border: none;"><button class="btn-danger" onclick="removeRow(this)">X</button></td>
                 </tr>
             </tbody>
@@ -164,47 +166,138 @@
     </div>
 
     <script>
-        // ตั้งค่าวันที่ปัจจุบันอัตโนมัติเมื่อเปิดหน้าเว็บ
+        // เมื่อเปิดหน้าเว็บให้ทำงานฟังก์ชันเหล่านี้
         document.addEventListener('DOMContentLoaded', (event) => {
             const today = new Date().toISOString().split('T')[0];
             document.querySelectorAll('input[type="date"]').forEach(el => {
                 if(!el.value) el.value = today;
             });
+            
+            updateCustomerDropdown();
+            
+            // โหลดเลขเอกสารล่าสุดขึ้นมาแสดง (แต่ยังไม่รันใหม่ จนกว่าจะกดปุ่ม)
+            let lastNo = localStorage.getItem('lastDocNum');
+            if(lastNo) {
+                document.getElementById('docNoInput').value = `INV-${String(lastNo).padStart(4, '0')}`;
+            } else {
+                document.getElementById('docNoInput').value = "INV-0001";
+            }
+            
             calculate();
         });
 
-        // เปลี่ยนหัวเอกสาร
         function updateTitle() {
             document.getElementById('docTitle').innerText = document.getElementById('docType').value;
         }
 
-        // คำนวณเงินทั้งหมด
+        /* ----- ระบบรันเลขเอกสาร ----- */
+        function generateNextDocNo() {
+            let lastNo = localStorage.getItem('lastDocNum') || 0;
+            let nextNo = parseInt(lastNo) + 1;
+            
+            // บันทึกเลขใหม่ลงในระบบ
+            localStorage.setItem('lastDocNum', nextNo);
+            
+            // นำมาแสดงในช่อง (รูปแบบ INV-0001)
+            let formattedNo = `INV-${String(nextNo).padStart(4, '0')}`;
+            document.getElementById('docNoInput').value = formattedNo;
+        }
+
+        /* ----- ระบบจัดการลูกค้า ----- */
+        function saveCustomer() {
+            const name = document.getElementById('custName').value;
+            if(!name) { alert("กรุณาใส่ชื่อลูกค้าก่อนบันทึกครับ"); return; }
+
+            const customerData = {
+                name: name,
+                addr1: document.getElementById('custAddr1').value,
+                addr2: document.getElementById('custAddr2').value,
+                taxId: document.getElementById('custTaxId').value
+            };
+
+            // ดึงข้อมูลลูกค้าเก่ามา
+            let customers = JSON.parse(localStorage.getItem('savedCustomers')) || {};
+            // อัปเดต/เพิ่ม ลูกค้าใหม่เข้าไป
+            customers[name] = customerData;
+            // บันทึกกลับลงไป
+            localStorage.setItem('savedCustomers', JSON.stringify(customers));
+            
+            alert("บันทึกข้อมูลลูกค้าสำเร็จ!");
+            updateCustomerDropdown();
+            document.getElementById('savedCustomers').value = name;
+        }
+
+        function updateCustomerDropdown() {
+            const dropdown = document.getElementById('savedCustomers');
+            let customers = JSON.parse(localStorage.getItem('savedCustomers')) || {};
+            
+            // ล้างตัวเลือกเก่าออกก่อน (ยกเว้นอันแรก)
+            dropdown.innerHTML = '<option value="">-- เลือกลูกค้าที่เคยบันทึกไว้ --</option>';
+            
+            // ใส่รายชื่อลูกค้าทั้งหมดลงใน Dropdown
+            for (let name in customers) {
+                let option = document.createElement('option');
+                option.value = name;
+                option.text = name;
+                dropdown.appendChild(option);
+            }
+        }
+
+        function loadCustomerInfo() {
+            const selectedName = document.getElementById('savedCustomers').value;
+            if(!selectedName) return;
+
+            let customers = JSON.parse(localStorage.getItem('savedCustomers')) || {};
+            let data = customers[selectedName];
+
+            if(data) {
+                document.getElementById('custName').value = data.name;
+                document.getElementById('custAddr1').value = data.addr1;
+                document.getElementById('custAddr2').value = data.addr2;
+                document.getElementById('custTaxId').value = data.taxId;
+            }
+        }
+
+        function deleteCustomer() {
+            const selectedName = document.getElementById('savedCustomers').value;
+            if(!selectedName) { alert("กรุณาเลือกลูกค้าจาก Dropdown ที่ต้องการลบก่อนครับ"); return; }
+            
+            if(confirm(`ต้องการลบข้อมูลของ "${selectedName}" ใช่หรือไม่?`)) {
+                let customers = JSON.parse(localStorage.getItem('savedCustomers')) || {};
+                delete customers[selectedName];
+                localStorage.setItem('savedCustomers', JSON.stringify(customers));
+                
+                // เคลียร์ช่องกรอกข้อมูล
+                document.getElementById('custName').value = "";
+                document.getElementById('custAddr1').value = "";
+                document.getElementById('custAddr2').value = "";
+                document.getElementById('custTaxId').value = "";
+                
+                updateCustomerDropdown();
+                alert("ลบข้อมูลลูกค้าเรียบร้อยแล้ว");
+            }
+        }
+
+        /* ----- ระบบคำนวณและตาราง (เหมือนเดิม) ----- */
         function calculate() {
             let subtotal = 0;
             const rows = document.querySelectorAll('#itemBody tr');
-            
             rows.forEach((row, index) => {
-                // อัปเดตเลขลำดับ
                 row.querySelector('.row-num').innerText = index + 1;
-                
                 const qty = parseFloat(row.querySelector('.qty').value) || 0;
                 const price = parseFloat(row.querySelector('.price').value) || 0;
                 const rowTotal = qty * price;
-                
                 row.querySelector('.row-total').innerText = rowTotal.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
                 subtotal += rowTotal;
             });
-
             const vatRate = parseFloat(document.getElementById('vatRate').value) / 100;
             const vat = subtotal * vatRate;
             const grandtotal = subtotal + vat;
-
             document.getElementById('subtotal').innerText = subtotal.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
             document.getElementById('vat').innerText = vat.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
             document.getElementById('grandtotal').innerText = grandtotal.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
         }
 
-        // เพิ่มแถวรายการสินค้า
         function addRow() {
             const tbody = document.getElementById('itemBody');
             const newRow = document.createElement('tr');
@@ -220,15 +313,12 @@
             calculate();
         }
 
-        // ลบแถวรายการสินค้า
         function removeRow(btn) {
             const tbody = document.getElementById('itemBody');
             if (tbody.children.length > 1) {
                 btn.closest('tr').remove();
                 calculate();
-            } else {
-                alert("ต้องมีรายการสินค้าอย่างน้อย 1 รายการ");
-            }
+            } else { alert("ต้องมีรายการสินค้าอย่างน้อย 1 รายการ"); }
         }
     </script>
 </body>
