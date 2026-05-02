@@ -95,7 +95,8 @@
                 </div>
                 <div class="flex-between">
                     <span>วันที่:</span>
-                    <input type="date" id="docDate" style="width: 60%; text-align: right;">
+                    <!-- เปลี่ยนจาก type="date" เป็น type="text" และเพิ่ม class="date-input" -->
+                    <input type="text" class="date-input" id="docDate" placeholder="วว/ดด/ปปปป" style="width: 60%; text-align: right;">
                 </div>
                 <div class="flex-between">
                     <span>เงื่อนไขชำระเงิน:</span>
@@ -154,28 +155,33 @@
             <div style="width: 30%;">
                 <div style="border-bottom: 1px solid #000; height: 30px; margin-bottom: 10px;"></div>
                 <div>ผู้รับสินค้า / ลูกค้า</div>
-                <div style="margin-top: 5px;"><input type="date" style="text-align: center;"></div>
+                <div style="margin-top: 5px;"><input type="text" class="date-input" placeholder="วว/ดด/ปปปป" style="text-align: center;"></div>
             </div>
             <div style="width: 30%;">
                 <div style="border-bottom: 1px solid #000; height: 30px; margin-bottom: 10px;"></div>
                 <div>ผู้ส่งสินค้า / ผู้รับเงิน</div>
-                <div style="margin-top: 5px;"><input type="date" style="text-align: center;"></div>
+                <div style="margin-top: 5px;"><input type="text" class="date-input" placeholder="วว/ดด/ปปปป" style="text-align: center;"></div>
             </div>
         </div>
 
     </div>
 
     <script>
-        // เมื่อเปิดหน้าเว็บให้ทำงานฟังก์ชันเหล่านี้
         document.addEventListener('DOMContentLoaded', (event) => {
-            const today = new Date().toISOString().split('T')[0];
-            document.querySelectorAll('input[type="date"]').forEach(el => {
-                if(!el.value) el.value = today;
+            // ระบบสร้างวันที่แบบ วัน/เดือน/ปี (DD/MM/YYYY)
+            const d = new Date();
+            const day = String(d.getDate()).padStart(2, '0');
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const year = d.getFullYear(); 
+            const formattedDate = `${day}/${month}/${year}`;
+
+            // นำวันที่ไปใส่ในทุกช่องที่มี class "date-input"
+            document.querySelectorAll('.date-input').forEach(el => {
+                if(!el.value) el.value = formattedDate;
             });
             
             updateCustomerDropdown();
             
-            // โหลดเลขเอกสารล่าสุดขึ้นมาแสดง (แต่ยังไม่รันใหม่ จนกว่าจะกดปุ่ม)
             let lastNo = localStorage.getItem('lastDocNum');
             if(lastNo) {
                 document.getElementById('docNoInput').value = `INV-${String(lastNo).padStart(4, '0')}`;
@@ -190,38 +196,26 @@
             document.getElementById('docTitle').innerText = document.getElementById('docType').value;
         }
 
-        /* ----- ระบบรันเลขเอกสาร ----- */
         function generateNextDocNo() {
             let lastNo = localStorage.getItem('lastDocNum') || 0;
             let nextNo = parseInt(lastNo) + 1;
-            
-            // บันทึกเลขใหม่ลงในระบบ
             localStorage.setItem('lastDocNum', nextNo);
-            
-            // นำมาแสดงในช่อง (รูปแบบ INV-0001)
             let formattedNo = `INV-${String(nextNo).padStart(4, '0')}`;
             document.getElementById('docNoInput').value = formattedNo;
         }
 
-        /* ----- ระบบจัดการลูกค้า ----- */
         function saveCustomer() {
             const name = document.getElementById('custName').value;
             if(!name) { alert("กรุณาใส่ชื่อลูกค้าก่อนบันทึกครับ"); return; }
-
             const customerData = {
                 name: name,
                 addr1: document.getElementById('custAddr1').value,
                 addr2: document.getElementById('custAddr2').value,
                 taxId: document.getElementById('custTaxId').value
             };
-
-            // ดึงข้อมูลลูกค้าเก่ามา
             let customers = JSON.parse(localStorage.getItem('savedCustomers')) || {};
-            // อัปเดต/เพิ่ม ลูกค้าใหม่เข้าไป
             customers[name] = customerData;
-            // บันทึกกลับลงไป
             localStorage.setItem('savedCustomers', JSON.stringify(customers));
-            
             alert("บันทึกข้อมูลลูกค้าสำเร็จ!");
             updateCustomerDropdown();
             document.getElementById('savedCustomers').value = name;
@@ -230,11 +224,7 @@
         function updateCustomerDropdown() {
             const dropdown = document.getElementById('savedCustomers');
             let customers = JSON.parse(localStorage.getItem('savedCustomers')) || {};
-            
-            // ล้างตัวเลือกเก่าออกก่อน (ยกเว้นอันแรก)
             dropdown.innerHTML = '<option value="">-- เลือกลูกค้าที่เคยบันทึกไว้ --</option>';
-            
-            // ใส่รายชื่อลูกค้าทั้งหมดลงใน Dropdown
             for (let name in customers) {
                 let option = document.createElement('option');
                 option.value = name;
@@ -246,10 +236,8 @@
         function loadCustomerInfo() {
             const selectedName = document.getElementById('savedCustomers').value;
             if(!selectedName) return;
-
             let customers = JSON.parse(localStorage.getItem('savedCustomers')) || {};
             let data = customers[selectedName];
-
             if(data) {
                 document.getElementById('custName').value = data.name;
                 document.getElementById('custAddr1').value = data.addr1;
@@ -261,24 +249,19 @@
         function deleteCustomer() {
             const selectedName = document.getElementById('savedCustomers').value;
             if(!selectedName) { alert("กรุณาเลือกลูกค้าจาก Dropdown ที่ต้องการลบก่อนครับ"); return; }
-            
             if(confirm(`ต้องการลบข้อมูลของ "${selectedName}" ใช่หรือไม่?`)) {
                 let customers = JSON.parse(localStorage.getItem('savedCustomers')) || {};
                 delete customers[selectedName];
                 localStorage.setItem('savedCustomers', JSON.stringify(customers));
-                
-                // เคลียร์ช่องกรอกข้อมูล
                 document.getElementById('custName').value = "";
                 document.getElementById('custAddr1').value = "";
                 document.getElementById('custAddr2').value = "";
                 document.getElementById('custTaxId').value = "";
-                
                 updateCustomerDropdown();
                 alert("ลบข้อมูลลูกค้าเรียบร้อยแล้ว");
             }
         }
 
-        /* ----- ระบบคำนวณและตาราง (เหมือนเดิม) ----- */
         function calculate() {
             let subtotal = 0;
             const rows = document.querySelectorAll('#itemBody tr');
